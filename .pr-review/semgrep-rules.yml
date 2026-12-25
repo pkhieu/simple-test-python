@@ -1,0 +1,17 @@
+# Local semgrep rules (no registry download needed). Run: semgrep scan --config .pr-review/semgrep-rules.yml --metrics=off
+rules:
+  - id: flask-debug-enabled
+    languages: [python]
+    severity: ERROR
+    message: Flask debug mode enables the interactive debugger (remote code execution if reachable).
+    pattern: '$APP.run(..., debug=True, ...)'
+  - id: subprocess-shell-true
+    languages: [python]
+    severity: WARNING
+    message: subprocess with shell=True; pass an argument list instead.
+    pattern: 'subprocess.$FUNC(..., shell=True, ...)'
+  - id: response-exposes-hostname
+    languages: [python]
+    severity: WARNING
+    message: Response body includes the host name; avoid exposing infrastructure details.
+    pattern: 'jsonify({..., $K: socket.gethostname(), ...})'

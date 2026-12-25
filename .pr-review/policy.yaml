@@ -1,0 +1,59 @@
+# Policy rules for the PR review gate.
+# severity: error -> blocks the gate, warn -> lowers the policy score only.
+
+review_scope:
+  # Paths that are review tooling, not product code. They are excluded from
+  # the size and "tests must change" rules (but still scanned for secrets).
+  exclude:
+    - ".claude/**"
+    - ".pr-review/**"
+    - ".github/**"
+
+rules:
+  - id: P1-title-has-ticket
+    description: "PR title starts with a Jira key, for example ABC-123"
+    type: title_regex
+    pattern: '^[A-Z][A-Z0-9]+-\d+\b'
+    severity: error
+
+  - id: P2-ticket-found
+    description: The Jira ticket can be fetched and has a description
+    type: ticket_present
+    severity: error
+
+  - id: P3-diff-size
+    description: Changed lines in review scope stay small enough to review
+    type: max_changed_lines
+    max: 400
+    severity: warn
+
+  - id: P4-tests-change-with-code
+    description: When Python source changes, a test file changes too
+    type: tests_with_source
+    source_glob: "**/*.py"
+    test_glob: "tests/**"
+    severity: error
+
+  - id: P5-no-debug-mode
+    description: No Flask debug mode in added lines
+    type: forbidden_added_regex
+    pattern: 'debug\s*=\s*True'
+    severity: error
+
+  - id: P6-no-print
+    description: Use logging, not print(), in added lines
+    type: forbidden_added_regex
+    pattern: '^\s*print\('
+    severity: warn
+
+  - id: P7-no-new-runtime-deps
+    description: requirements.txt changes need an explicit ticket note
+    type: protected_paths
+    paths: ["requirements.txt"]
+    severity: warn
+
+  - id: P8-pipeline-files
+    description: CI and review-tooling changes need platform team review
+    type: protected_paths
+    paths: [".github/workflows/**", ".claude/**", ".pr-review/**", "Jenkinsfile"]
+    severity: warn

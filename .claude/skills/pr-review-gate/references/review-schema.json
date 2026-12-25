@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["change_summary", "change_description", "requirements", "requirements_score", "quality_score", "findings", "impact", "risk"],
+  "properties": {
+    "change_summary": {"type": "string", "description": "One or two sentences: what the PR changes and why."},
+    "change_description": {"type": "array", "items": {"type": "string"}, "description": "One line per logical change, naming the file."},
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "evidence"],
+        "properties": {
+          "id": {"type": "string"},
+          "text": {"type": "string"},
+          "status": {"type": "string", "enum": ["met", "partial", "missing", "not_applicable"]},
+          "evidence": {"type": "string", "description": "file:line or test name that proves the status"}
+        }
+      }
+    },
+    "requirements_score": {"type": "integer", "minimum": 0, "maximum": 100},
+    "quality_score": {"type": "integer", "minimum": 0, "maximum": 100},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "category", "file", "title", "recommendation"],
+        "properties": {
+          "severity": {"type": "string", "enum": ["high", "medium", "low", "info"]},
+          "category": {"type": "string", "enum": ["security", "correctness", "requirements", "maintainability", "tests", "performance"]},
+          "file": {"type": "string"},
+          "line": {"type": "integer"},
+          "title": {"type": "string"},
+          "recommendation": {"type": "string"}
+        }
+      }
+    },
+    "impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["internal", "external"],
+      "properties": {
+        "internal": {"type": "array", "items": {"type": "string"}},
+        "external": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "risk": {"type": "string", "enum": ["low", "medium", "high"]}
+  }
+}

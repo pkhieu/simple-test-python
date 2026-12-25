@@ -1,0 +1,28 @@
+# Quality gate definition. Hard rules decide PASS/FAIL; scores are for trend and triage.
+
+weights:          # used for the overall score (0-100)
+  tests: 0.25
+  security: 0.25
+  policy: 0.15
+  requirements: 0.25
+  quality: 0.10
+
+hard_rules:
+  tests_all_pass: true          # any failed or errored test -> FAIL
+  min_coverage: 80              # line coverage % of the test run
+  security_new_high: 0          # max NEW high-severity findings (bandit/semgrep)
+  security_new_medium: 0        # max NEW medium-severity findings
+  secrets: 0                    # max gitleaks findings in the PR commits
+  policy_errors: 0              # max policy rules with severity=error violated
+  requirements_min_score: 70    # LLM: acceptance-criteria coverage score
+  requirements_no_missing: true # LLM: no acceptance criterion judged "missing"
+  overall_min_score: 80
+
+llm:
+  # true  -> gate FAILs when the LLM review did not run (production setting)
+  # false -> LLM dimensions are shown as SKIPPED and excluded from the overall score
+  required: false
+
+score:
+  security_penalty: {high: 40, medium: 20, low: 5}
+  policy_penalty: {error: 30, warn: 10}
