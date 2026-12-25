@@ -5,14 +5,10 @@ from config import load_settings
 
 def app_info(settings=None):
     s = settings or load_settings()
-    return {
-        'host_name': s.host_name,
-        'app_name': s.app_name,
-        'ip': s.ip,
-        'port': s.port,
-        'home_dir': s.home_dir,
-        'host': socket.gethostname(),
-    }
+    info = {'app_name': s.app_name, 'port': s.port}
+    if s.expose_host_info:
+        info.update(host_name=s.host_name, ip=s.ip, home_dir=s.home_dir, host=socket.gethostname())
+    return info
 
 
 def health_info(settings=None):

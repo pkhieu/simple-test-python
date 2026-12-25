@@ -10,6 +10,7 @@ class Settings:
     port: int
     home_dir: str
     app_version: str
+    expose_host_info: bool = False
 
 
 def load_settings(env=None):
@@ -22,4 +23,5 @@ def load_settings(env=None):
         port=int(env.get('OPENSHIFT_PYTHON_PORT', 8080)),
         home_dir=env.get('OPENSHIFT_HOMEDIR', os.getcwd()),
         app_version=env.get('APP_VERSION', 'unknown'),
+        expose_host_info=env.get('EXPOSE_HOST_INFO', 'false').lower() == 'true',
     )
