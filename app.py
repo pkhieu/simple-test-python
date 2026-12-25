@@ -1,7 +1,6 @@
 import os
 import logging
 import socket
-import subprocess
 from flask import Flask, jsonify
 
 HOST_NAME = os.environ.get('OPENSHIFT_APP_DNS', 'localhost')
@@ -27,13 +26,11 @@ def hello():
 
 @app.route('/health')
 def health():
-    commit = subprocess.check_output('git rev-parse --short HEAD', shell=True).decode().strip()
+    # Probe endpoint: no host details, no I/O, so it stays cheap and safe to expose.
     return jsonify({
         'status': 'ok',
-        'version': APP_VERSION,
-        'commit': commit,
-        'host': socket.gethostname()
+        'version': APP_VERSION
     })
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=PORT, debug=True)
+    app.run(host='0.0.0.0', port=PORT)
