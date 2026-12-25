@@ -20,6 +20,9 @@ ticket (Jira API or fixture) + diff + repo map
 
 ## Inputs
 
+Arguments given: $ARGUMENTS
+
+
 - Base ref (default `origin/master` or `origin/main`), PR title with a Jira key (`ABC-123: ...`).
 - Jira: `JIRA_BASE_URL` + `JIRA_TOKEN` (+ `JIRA_EMAIL` for Jira Cloud). Without them the
   ticket comes from `.pr-review/fixtures/jira/<KEY>.json`.

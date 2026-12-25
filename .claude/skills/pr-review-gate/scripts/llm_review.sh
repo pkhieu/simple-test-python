@@ -31,6 +31,12 @@ PY
   echo "llm review: using provided file $LLM_REVIEW_FILE"; exit 0
 fi
 
+# Never send a diff that contains a secret to an LLM endpoint.
+SECRETS="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("security", {}).get("secrets", [])))' "$OUT/checks.json" 2>/dev/null || echo 0)"
+if [[ "$SECRETS" != "0" ]]; then
+  write_status skipped "gitleaks found $SECRETS secret(s); diff not sent to the LLM"; echo "llm review: skipped (secrets found)"; exit 0
+fi
+
 if ! command -v claude >/dev/null 2>&1; then
   write_status skipped "claude CLI not installed"; echo "llm review: skipped (no claude CLI)"; exit 0
 fi
