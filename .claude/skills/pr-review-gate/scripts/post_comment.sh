@@ -11,9 +11,34 @@ set -euo pipefail
 MARKER="${PR_GATE_MARKER:-<!-- pr-review-gate -->}"   # must match gate.py
 TARGET="${1:?target: github|bitbucket-dc|bitbucket-cloud}"
 
+# Post only what the output guard (output_guard.py) checked. A missing guard result or a comment
+# changed after the guard ran is replaced by a fixed notice (fail closed on publication only).
+guarded() { # comment-file -> prints the path of the file to post
+  local body="$1" dir notice
+  dir="$(dirname "$body")"
+  if python3 -c '
+import hashlib, json, sys
+try:
+    g = json.load(open(sys.argv[1]))
+    body = open(sys.argv[2], encoding="utf-8").read()
+    ok = g.get("comment_sha256") == hashlib.sha256(body.encode()).hexdigest()
+except Exception:
+    ok = False
+sys.exit(0 if ok else 1)
+' "$dir/output-guard.json" "$body"; then
+    echo "$body"
+  else
+    notice="$(mktemp)"
+    printf '%s\n## PR Review Gate: comment withheld\n\nThe output guard did not approve this comment, so it is not shown. The gate verdict is unchanged: see the job result.\n' "$MARKER" > "$notice"
+    echo "post_comment: output guard result missing or comment changed; posting a notice instead" >&2
+    echo "$notice"
+  fi
+}
+
 case "$TARGET" in
   github)
     REPO="${2:?owner/repo}"; PR="${3:?pr number}"; BODY_FILE="${4:?comment file}"
+    BODY_FILE="$(guarded "$BODY_FILE")"
     ID="$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
           --jq "[.[] | select(.body | startswith(\"$MARKER\"))][-1].id // empty")"
     if [[ -n "$ID" && "${NEW_COMMENT:-0}" != "1" ]]; then
@@ -24,6 +49,7 @@ case "$TARGET" in
     ;;
   bitbucket-dc)
     PR="${2:?pr id}"; BODY_FILE="${3:?comment file}"
+    BODY_FILE="$(guarded "$BODY_FILE")"
     python3 - "$BODY_FILE" > /tmp/bb-body.json <<'PY'
 import json, sys
 print(json.dumps({"text": open(sys.argv[1]).read()}))
@@ -35,6 +61,7 @@ PY
     ;;
   bitbucket-cloud)
     PR="${2:?pr id}"; BODY_FILE="${3:?comment file}"
+    BODY_FILE="$(guarded "$BODY_FILE")"
     python3 - "$BODY_FILE" > /tmp/bb-body.json <<'PY'
 import json, sys
 print(json.dumps({"content": {"raw": open(sys.argv[1]).read()}}))

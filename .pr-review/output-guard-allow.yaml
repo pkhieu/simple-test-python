@@ -1,0 +1,8 @@
+# Known false positives of the output guard (output_guard.py), by sha256 of the matched text.
+# Never put the text itself here. Add entries in their own PR, like gate.yaml changes, so a PR
+# cannot allow its own leak. Exact values of secret environment variables are never allowlisted.
+#
+# allow:
+#   - sha256: "<sha256 of the matched string>"
+#     reason: "test fixture token in tests/test_auth.py, not a real credential"
+allow: []

@@ -61,6 +61,27 @@ findings. Prompts and schemas are in `references/staged/`. Interactive (skill) m
 stage files yourself (`triage.json`, `unit-N.json`, `claims.json`, `contracts.json`,
 `finalize.json`, one fresh read per stage) and set `STAGED_REVIEW_DIR`.
 
+## Output guard (before anything is published)
+
+The reviewer reads untrusted PR content, so its output is treated as untrusted too.
+
+- Source side: `claude_sandbox.sh` runs every `claude -p` call with only the variables it needs
+  (no `JIRA_TOKEN`, `GH_TOKEN`, ...) and denies Read, Grep and Glob on `/proc`, `/etc`, `~/.ssh`,
+  `.env` files and similar paths.
+- Output side: step 9 of `run_all.sh` runs `output_guard.py` over `.pr-review/out` (comment and
+  every artifact) after the gate:
+
+| Layer | Detects | On a hit | False positives |
+|---|---|---|---|
+| exact | values of secret env vars (raw, base64, URL-encoded) | redact, gate FAIL, banner in comment | none possible |
+| pattern | fixed-prefix tokens (`sk-ant-`, `ghp_`, `AKIA`, private keys, JWT) | redact | rare; allowlist by sha256 |
+| scanner | `gitleaks dir`, and kingfisher when installed | redact the matched text | possible; costs a redacted word |
+| unlocatable scanner hit | finding whose text is not in the file | comment replaced by a notice, artifact quarantined | verdict unchanged |
+| guard error | crash or missing result | `post_comment.sh` posts a fixed notice | verdict unchanged |
+
+`post_comment.sh` posts a comment only when its sha256 matches `output-guard.json`. Known false
+positives go in `.pr-review/output-guard-allow.yaml` as hashes, in their own PR.
+
 ## Measuring review quality
 
 `run_eval.sh` applies a seeded scenario (`.pr-review/eval/DEMO-103`: 9 defects, 2 decoys, 6

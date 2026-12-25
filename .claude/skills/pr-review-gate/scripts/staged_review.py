@@ -58,7 +58,7 @@ def in_scope_files(out, policy_path):
 
 def run_claude(name, prompt, schema_file, out, budget, model):
     """One fresh headless session per stage. Returns (structured_output, cost_usd, seconds)."""
-    cmd = ["claude"]
+    cmd = ["bash", os.path.join(SKILL_DIR, "scripts", "claude_sandbox.sh")]  # scrubbed env, Read/Grep/Glob deny list
     if os.environ.get("ANTHROPIC_API_KEY"):
         cmd.append("--bare")
     cmd += ["-p", prompt, "--output-format", "json", "--json-schema", read(schema_file),

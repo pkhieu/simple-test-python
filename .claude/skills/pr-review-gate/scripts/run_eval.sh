@@ -55,7 +55,7 @@ RESULTS="$OUT/results.md"
 : > "$OUT/deterministic.md"
 for MODE in $MODES; do
   echo "== mode: $MODE"
-  ENVV=(REVIEW_MODE="$MODE")
+  ENVV=(REVIEW_MODE="$MODE" OUTPUT_GUARD_QUARANTINE="${OUT%/}.quarantine/$MODE")
   if [[ -n "${EVAL_FILES_DIR:-}" ]]; then
     if [[ "$MODE" == "staged" ]]; then ENVV+=(STAGED_REVIEW_DIR="$(cd "$EVAL_FILES_DIR/staged" && pwd)")
     else ENVV+=(LLM_REVIEW_FILE="$(cd "$EVAL_FILES_DIR" && pwd)/single.json"); fi
@@ -90,4 +90,7 @@ done
   echo "Deterministic part of each run (same seeded change; differences come only from the LLM review):"
   cat "$OUT/deterministic.md"
 } >> "$RESULTS"
-cat "$RESULTS"
+# Everything under $OUT may be uploaded: guard it too (score files repeat finding titles).
+python3 "$S/output_guard.py" --path "$OUT" --quarantine "${OUT%/}.quarantine/root" || {
+  echo "output guard failed on $OUT; removing it so nothing unguarded is uploaded" >&2; rm -rf "$OUT"; exit 2; }
+cat "$RESULTS" 2>/dev/null || true

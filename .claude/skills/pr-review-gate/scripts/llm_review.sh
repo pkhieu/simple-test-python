@@ -68,7 +68,7 @@ PROMPT="$(cat "$SKILL_DIR/references/review-prompt.md")
 The review context is in the file $OUT/context.md. Read it first. Then return the JSON object."
 
 set +e
-claude "${BARE[@]}" -p "$PROMPT" \
+bash "$SKILL_DIR/scripts/claude_sandbox.sh" "${BARE[@]}" -p "$PROMPT" \
   --output-format json \
   --json-schema "$(cat "$SKILL_DIR/references/review-schema.json")" \
   --allowedTools "Read,Grep,Glob" \

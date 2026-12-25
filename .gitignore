@@ -4,3 +4,4 @@ __pycache__/
 .pr-review/out/
 .codegraph/
 .pr-review/eval-out/
+.pr-review/*.quarantine/
