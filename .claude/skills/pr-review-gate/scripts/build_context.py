@@ -56,6 +56,8 @@ def main():
     if len(diff) > MAX_DIFF_CHARS:
         diff = diff[:MAX_DIFF_CHARS] + f"\n... [diff truncated at {MAX_DIFF_CHARS} chars]\n"
 
+    backend = read(os.path.join(o, "repo-backend.txt"), "ast").strip() or "ast"
+    repo_ctx = read(os.path.join(o, f"context-{backend}.md")) or read(os.path.join(o, "repo-map.md"))
     acs = "\n".join(f"- {a['id']}: {a['text']}" for a in ticket.get("acceptance_criteria", [])) or "- (none found)"
     sec = checks.get("security", {})
     tests = checks.get("tests", {})
@@ -68,7 +70,7 @@ def main():
         "Acceptance criteria:", acs,
         "## PR",
         f"Title: {args.title}", f"Base: {args.base_ref}  Head: {args.head_ref}",
-        "## Repo map (head)", read(os.path.join(o, "repo-map.md")),
+        f"## Repo context (head, backend: {backend})", repo_ctx,
         "## Structure diff and deterministic impact", "```json",
         json.dumps({k: sdiff.get(k) for k in ("symbols", "routes", "impact")}, indent=2), "```",
         "## Deterministic checks",

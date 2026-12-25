@@ -133,7 +133,9 @@ def main():
     order = {"high": 0, "medium": 1, "low": 2, "info": 3}
     findings.sort(key=lambda f: order.get(f["severity"], 9))
 
-    impact = sdiff.get("impact", {"internal": [], "external": []})
+    backend = (open(os.path.join(o, "repo-backend.txt")).read().strip() if os.path.exists(os.path.join(o, "repo-backend.txt")) else "ast")
+    impact = load(os.path.join(o, f"impact-{backend}.json"), None) or sdiff.get("impact", {"internal": [], "external": []})
+    repo_metrics = load(os.path.join(o, "repo-context.json"), {})
     if review:
         impact = {k: dedupe(impact.get(k, []) + review["impact"].get(k, [])) for k in ("internal", "external")}
 
@@ -168,7 +170,7 @@ def main():
           "**Before**", "", "```mermaid", sdiff.get("mermaid_before", "flowchart LR\n  none[no data]"), "```", "",
           "**After**", "", "```mermaid", sdiff.get("mermaid_after", "flowchart LR\n  none[no data]"), "```", ""]
 
-    L += ["### 3. Impact", "", "**External** (API, config, dependencies, other systems)", ""]
+    L += ["### 3. Impact", "", f"Repo context backend: `{backend}`.", "", "**External** (API, config, dependencies, other systems)", ""]
     L += [f"- {i}" for i in impact.get("external", [])] or ["- none detected"]
     L += ["", "**Internal** (code, tests)", ""]
     L += [f"- {i}" for i in impact.get("internal", [])] or ["- none detected"]
@@ -195,6 +197,16 @@ def main():
         L += [f"- {f['severity']} {f['tool']} {f['rule']} `{f['file']}:{f['line']}` {f['title']}" for f in existing]
         L += ["", "</details>"]
     L += [""]
+
+    if repo_metrics:
+        L += ["### Repo context backends", "",
+              "| Backend | Used | Context size | ~Tokens (chars/4) | Time | Impact items (int / ext) |", "|---|---|---:|---:|---:|---|"]
+        for name, m in repo_metrics.items():
+            if m.get("available"):
+                L.append(f"| {name} | {'yes' if name == backend else ''} | {m['chars']} chars | {m['approx_tokens']} | {m['seconds']}s | {m['impact_internal']} / {m['impact_external']} |")
+            else:
+                L.append(f"| {name} | | unavailable | | | {m.get('error', '')[:80]} |")
+        L += [""]
 
     L += ["### 7. Acceptance criteria", ""]
     if review and review.get("requirements"):

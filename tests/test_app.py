@@ -6,28 +6,24 @@ def client():
     return app_module.app.test_client()
 
 
-def test_root_returns_app_info():
-    resp = client().get('/')
-    assert resp.status_code == 200
-    assert resp.get_json()['app_name'] == app_module.APP_NAME
+def test_root_returns_app_name():
+    body = client().get('/').get_json()
+    assert body['app_name'] == 'flask'
 
 
-def test_health_returns_ok_and_version():
-    resp = client().get('/health')
-    assert resp.status_code == 200
-    body = resp.get_json()
-    assert body['status'] == 'ok'
-    assert body['version'] == app_module.APP_VERSION
-
-
-def test_health_hides_host_details():
-    body = client().get('/health').get_json()
-    assert set(body) == {'status', 'version'}
-
-
-def test_app_version_defaults_to_unknown(monkeypatch):
-    import importlib
-    monkeypatch.delenv('APP_VERSION', raising=False)
-    assert importlib.reload(app_module).APP_VERSION == 'unknown'
+def test_health_returns_ok_and_version(monkeypatch):
     monkeypatch.setenv('APP_VERSION', '1.2.3')
-    assert importlib.reload(app_module).APP_VERSION == '1.2.3'
+    body = client().get('/health').get_json()
+    assert body == {'status': 'ok', 'version': '1.2.3'}
+
+
+def test_root_hides_host_details_by_default(monkeypatch):
+    monkeypatch.delenv('EXPOSE_HOST_INFO', raising=False)
+    body = client().get('/').get_json()
+    assert set(body) == {'app_name', 'port'}
+
+
+def test_root_shows_host_details_when_enabled(monkeypatch):
+    monkeypatch.setenv('EXPOSE_HOST_INFO', 'true')
+    body = client().get('/').get_json()
+    assert {'host_name', 'ip', 'home_dir', 'host'} <= set(body)

@@ -47,6 +47,10 @@ echo "== 4/8 repo map + structure diff"
 "$PY" "$S/structure_diff.py" --base "$OUT/repo-map-base.json" --head "$OUT/repo-map.json" \
   --changed-files "$OUT/changed-files.txt" --out "$OUT/structure-diff.json"
 
+echo "== 4b/8 repo context backends (${REPO_MAP_BACKENDS:-ast,repomix,codegraph}; LLM uses ${REPO_MAP_BACKEND:-ast})"
+"$PY" "$S/repo_context.py" --root . --base-dir "$OUT/base" --out "$OUT" --backends "${REPO_MAP_BACKENDS:-ast,repomix,codegraph}"
+echo "${REPO_MAP_BACKEND:-ast}" > "$OUT/repo-backend.txt"
+
 echo "== 5/8 tests + security"
 "$PY" "$S/run_checks.py" --head . --base-dir "$OUT/base" --base-ref "$MERGE_BASE" --head-ref "$HEAD_SHA" --out "$OUT"
 

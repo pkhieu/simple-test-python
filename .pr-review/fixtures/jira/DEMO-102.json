@@ -1,0 +1,10 @@
+{
+  "_comment": "Demo fixture standing in for GET /rest/api/2/issue/DEMO-102. Used only when JIRA_BASE_URL is unset.",
+  "key": "DEMO-102",
+  "fields": {
+    "summary": "Centralise configuration and stop exposing host details by default",
+    "issuetype": {"name": "Story"},
+    "priority": {"name": "High"},
+    "description": "The root endpoint returns host name, IP address and home directory to any caller, and environment variables are read in several places. Move configuration into one module and hide infrastructure details unless an operator turns them on.\n\nAcceptance Criteria:\n- AC1: All environment variables are read in config.py through one function; app.py reads none directly.\n- AC2: GET / omits host_name, ip, home_dir and host unless EXPOSE_HOST_INFO is set to \"true\".\n- AC3: GET /health returns HTTP 200 with status \"ok\" and the APP_VERSION value (default \"unknown\") and never returns host details.\n- AC4: Unit tests cover GET / with EXPOSE_HOST_INFO unset and set to \"true\", and GET /health.\n- AC5: No new runtime dependencies are added to requirements.txt."
+  }
+}
