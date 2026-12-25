@@ -52,6 +52,7 @@ RESULTS="$OUT/results.md"
   echo "|---|---:|---:|---:|---:|---:|---:|---:|---:|"
 } > "$RESULTS"
 
+: > "$OUT/deterministic.md"
 for MODE in $MODES; do
   echo "== mode: $MODE"
   ENVV=(REVIEW_MODE="$MODE")
@@ -66,6 +67,18 @@ for MODE in $MODES; do
   set -e
   python3 "$S/eval_review.py" --key "$KEY" --review "$OUT/$MODE/llm-review.json" --label "$MODE" \
     --json "$OUT/$MODE-score.json" --md "$RESULTS"
+  python3 - "$OUT/$MODE" "$MODE" >> "$OUT/deterministic.md" <<'PY2'
+import json, os, sys
+d, mode = sys.argv[1], sys.argv[2]
+def load(name):
+    p = os.path.join(d, name)
+    return json.load(open(p)) if os.path.exists(p) else {}
+t = load("checks.json").get("tests", {})
+g = load("gate-result.json")
+bad = [r["rule"] for r in g.get("rules", []) if r.get("passed") is False]
+print(f"- {mode}: gate {g.get('status')} {g.get('overall')}/100; tests {t.get('total', 0) - (t.get('failed') or 0) - (t.get('errors') or 0)}"
+      f"/{t.get('total')} passed, coverage {t.get('coverage')}%; failed rules: {', '.join(bad) or 'none'}")
+PY2
 done
 
 {
@@ -73,5 +86,8 @@ done
   echo "TP: finding on a seeded defect. FP: finding on no seeded defect (decoys are traps: correct code that looks wrong)."
   echo "Recall = seeded defects found / $(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["defects"]))' "$KEY")."
   echo "ACs right = acceptance criteria judged met / not met as the key says."
+  echo
+  echo "Deterministic part of each run (same seeded change; differences come only from the LLM review):"
+  cat "$OUT/deterministic.md"
 } >> "$RESULTS"
 cat "$RESULTS"
