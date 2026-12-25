@@ -1,0 +1,10 @@
+{
+  "_comment": "Demo fixture standing in for GET /rest/api/2/issue/DEMO-101. Used only when JIRA_BASE_URL is unset.",
+  "key": "DEMO-101",
+  "fields": {
+    "summary": "Add a health check endpoint for OpenShift probes",
+    "issuetype": {"name": "Story"},
+    "priority": {"name": "Medium"},
+    "description": "As a platform engineer I need a lightweight /health endpoint so that OpenShift liveness and readiness probes do not call the main endpoint.\n\nAcceptance Criteria:\n- AC1: GET /health returns HTTP 200 with JSON field \"status\" equal to \"ok\".\n- AC2: The response includes the application version read from the APP_VERSION environment variable, defaulting to \"unknown\".\n- AC3: The endpoint must not expose host details (hostname, IP address, home directory).\n- AC4: Unit tests cover the new endpoint and the existing root endpoint.\n- AC5: No new runtime dependencies are added to requirements.txt."
+  }
+}

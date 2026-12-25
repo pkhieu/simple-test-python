@@ -1,0 +1,79 @@
+name: PR Review Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write   # post the sticky review comment
+
+concurrency:
+  group: pr-review-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      HAS_LLM: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # merge-base and the commit range for gitleaks need history
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install checkers
+        run: |
+          pip install -r requirements-dev.txt semgrep
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Install Claude Code (only when a credential is configured)
+        if: env.HAS_LLM == 'true'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run gate
+        id: gate
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MAX_BUDGET_USD: "1.00"
+          JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
+          JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          set +e
+          bash .claude/skills/pr-review-gate/scripts/run_all.sh \
+            --base "origin/${BASE_BRANCH}" --head HEAD --title "$PR_TITLE" --branch "$HEAD_BRANCH"
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Post review comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash .claude/skills/pr-review-gate/scripts/post_comment.sh github \
+            "${{ github.repository }}" "${{ github.event.pull_request.number }}" .pr-review/out/comment.md
+          cat .pr-review/out/comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-review-gate
+          path: .pr-review/out/
+          include-hidden-files: true
+
+      - name: Enforce gate
+        if: steps.gate.outputs.exit_code != '0'
+        run: |
+          echo "PR review gate FAILED (see the PR comment)"
+          exit 1
