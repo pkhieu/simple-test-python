@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 15
     env:
       GITLEAKS_VERSION: "8.30.1"
+      CODEGRAPH_VERSION: "1.6.7"
+      REPOMIX_VERSION: "1.19.0"
+      REPO_MAP_BACKEND: codegraph      # ast | repomix | codegraph: what the LLM reads and the impact list uses
+      CODEGRAPH_TELEMETRY: "0"         # CodeGraph sends anonymous usage data unless this is 0
       HAS_LLM: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +31,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install repo map tools (pinned)
+        run: npm install -g "@colbymchenry/codegraph@${CODEGRAPH_VERSION}" "repomix@${REPOMIX_VERSION}"
 
       - name: Install checkers
         run: |

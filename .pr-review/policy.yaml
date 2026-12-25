@@ -8,6 +8,7 @@ review_scope:
     - ".claude/**"
     - ".pr-review/**"
     - ".github/**"
+    - "codegraph.json"
 
 rules:
   - id: P1-title-has-ticket
@@ -55,5 +56,5 @@ rules:
   - id: P8-pipeline-files
     description: CI and review-tooling changes need platform team review
     type: protected_paths
-    paths: [".github/workflows/**", ".claude/**", ".pr-review/**", "Jenkinsfile"]
+    paths: [".github/workflows/**", ".claude/**", ".pr-review/**", "codegraph.json", "Jenkinsfile"]
     severity: warn

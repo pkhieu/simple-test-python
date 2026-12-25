@@ -28,6 +28,19 @@ Arguments given: $ARGUMENTS
   ticket comes from `.pr-review/fixtures/jira/<KEY>.json`.
 - Rules: `.pr-review/policy.yaml`, `.pr-review/gate.yaml`, `.pr-review/semgrep-rules.yml`.
 
+## Repo context backends
+
+`run_all.sh` builds the repo context with every backend that is installed and records size,
+time and impact counts in `repo-context.json` (also a table in the comment):
+
+- `ast` (default, no install): `repo_map.py`, Python only, top-level functions, name-matched callers.
+- `repomix`: `repomix --compress` packed source; same impact as `ast`.
+- `codegraph`: CodeGraph index; impact adds transitive callers, affected routes and tests;
+  the LLM reads `codegraph explore <changed symbols>`. Set `CODEGRAPH_TELEMETRY=0`.
+
+`REPO_MAP_BACKEND` picks which one the LLM reads and the comment uses; `REPO_MAP_BACKENDS`
+limits which ones run. `REPO_TOOLS_BIN` can point at a local `node_modules/.bin`.
+
 ## Steps
 
 1. Run the deterministic part. In this interactive mode there is no API key, so the LLM step

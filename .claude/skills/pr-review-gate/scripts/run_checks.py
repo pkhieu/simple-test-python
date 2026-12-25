@@ -16,7 +16,7 @@ import sys
 import xml.etree.ElementTree as ET  # nosec B405 - parses our own junit output
 from collections import Counter
 
-EXCLUDE_DIRS = "./.git,./.venv,./venv,./.pr-review,./.claude,./tests"
+EXCLUDE_DIRS = "./.git,./.codegraph,./.venv,./venv,./.pr-review,./.claude,./tests"
 
 
 def run(cmd, cwd=None):
@@ -67,7 +67,7 @@ def semgrep_scan(root, rules, out_file):
     if not shutil.which("semgrep") or not os.path.exists(rules):
         return None
     run(["semgrep", "scan", "--config", rules, "--json", "--metrics=off", "--quiet",
-         "--exclude", ".pr-review", "--exclude", ".claude", "--exclude", "tests", "-o", out_file, "."], cwd=root)
+         "--exclude", ".pr-review", "--exclude", ".claude", "--exclude", ".codegraph", "--exclude", "tests", "-o", out_file, "."], cwd=root)
     if not os.path.exists(out_file):
         return []
     with open(out_file, encoding="utf-8") as fh:

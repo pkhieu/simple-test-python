@@ -16,7 +16,7 @@ import json
 import os
 import sys
 
-SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pr-review", ".claude"}
+SKIP_DIRS = {".git", ".codegraph", ".venv", "venv", "node_modules", "__pycache__", ".pr-review", ".claude"}
 EXTERNAL_MODULES = {"subprocess", "socket", "requests", "urllib", "os.system", "httpx", "boto3", "psycopg2"}
 
 
