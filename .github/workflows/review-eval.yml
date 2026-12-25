@@ -1,0 +1,67 @@
+name: Review eval (seeded defects)
+
+# Scores the LLM review against a seeded scenario with a known answer key.
+# Spends model budget, so it never runs on every push: start it by hand, or add the
+# label "review-eval" to a pull request. Needs the ANTHROPIC_API_KEY secret; without it
+# the LLM steps report "skipped" and only the deterministic part runs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      modes:
+        description: "Review modes to compare"
+        default: "single staged"
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'review-eval'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      CODEGRAPH_VERSION: "1.6.7"
+      REPOMIX_VERSION: "1.19.0"
+      REPO_MAP_BACKEND: codegraph
+      REPO_MAP_BACKENDS: ast,codegraph
+      CODEGRAPH_TELEMETRY: "0"
+      HAS_LLM: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install repo map tools (pinned)
+        run: npm install -g "@colbymchenry/codegraph@${CODEGRAPH_VERSION}" "repomix@${REPOMIX_VERSION}"
+      - name: Install checkers
+        run: |
+          pip install -r requirements-dev.txt semgrep
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Install Claude Code (only when a credential is configured)
+        if: env.HAS_LLM == 'true'
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Run eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MAX_BUDGET_USD: "1.00"       # single-pass review cap
+          CLAUDE_STAGE_BUDGET_USD: "0.50"     # cap per staged call (triage, each unit, claims, contracts, finalize)
+          MODES: ${{ github.event.inputs.modes || 'single staged' }}
+        run: |
+          bash .claude/skills/pr-review-gate/scripts/run_eval.sh --scenario DEMO-103 --modes "$MODES" --out .pr-review/eval-out
+          cat .pr-review/eval-out/results.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-eval
+          path: .pr-review/eval-out/
+          include-hidden-files: true

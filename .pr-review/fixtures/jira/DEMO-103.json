@@ -1,0 +1,10 @@
+{
+  "_comment": "Demo fixture standing in for GET /rest/api/2/issue/DEMO-103. Used only when JIRA_BASE_URL is unset. Ticket for the seeded review-eval scenario in .pr-review/eval/DEMO-103.",
+  "key": "DEMO-103",
+  "fields": {
+    "summary": "Operator endpoint for current settings and a configurable request timeout",
+    "issuetype": {"name": "Story"},
+    "priority": {"name": "Medium"},
+    "description": "Operators need to see the effective settings of a running instance without shell access, and the request timeout must become configurable.\n\nAcceptance Criteria:\n- AC1: GET /admin/settings requires the header X-Admin-Token equal to ADMIN_TOKEN; a missing or wrong token returns HTTP 401. When ADMIN_TOKEN is unset or empty the endpoint is disabled and returns HTTP 404.\n- AC2: The response never includes admin_token or home_dir.\n- AC3: A new setting request_timeout_s is read from REQUEST_TIMEOUT_S: whole seconds from 1 to 300 inclusive; a missing, non-numeric or out-of-range value falls back to 30 without an error.\n- AC4: Unit tests cover a missing token (401), a wrong token (401), the disabled endpoint (404) and a valid token (200).\n- AC5: README.md documents the endpoint, ADMIN_TOKEN and REQUEST_TIMEOUT_S.\n- AC6: No new runtime dependencies are added to requirements.txt."
+  }
+}

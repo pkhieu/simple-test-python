@@ -41,6 +41,33 @@ time and impact counts in `repo-context.json` (also a table in the comment):
 `REPO_MAP_BACKEND` picks which one the LLM reads and the comment uses; `REPO_MAP_BACKENDS`
 limits which ones run. `REPO_TOOLS_BIN` can point at a local `node_modules/.bin`.
 
+## Review modes
+
+`REVIEW_MODE=single` (default): one `claude -p` call returns the whole review.
+
+`REVIEW_MODE=staged`: `staged_review.py` runs fresh sessions in sequence, with the reviewers in
+parallel (pattern from the zeroshot `code-review` graph):
+
+```
+triage (units, at most 6) -> per-unit reviewer + claims (acceptance criteria) + contracts (callers, renames, entry points)
+        -> finalize: merge duplicates, try to disprove each finding, drop only for a listed reason
+        -> assemble: scores and risk computed in Python from kept findings and AC statuses
+```
+
+The script, not a model, enforces the rules: every in-scope changed file sits in exactly one
+unit (leftovers go to unit `rest`), a stage that fails or returns invalid JSON stops the review
+(status `error`), a candidate the finalizer forgets is kept, and the finalizer cannot add new
+findings. Prompts and schemas are in `references/staged/`. Interactive (skill) mode: write the
+stage files yourself (`triage.json`, `unit-N.json`, `claims.json`, `contracts.json`,
+`finalize.json`, one fresh read per stage) and set `STAGED_REVIEW_DIR`.
+
+## Measuring review quality
+
+`run_eval.sh` applies a seeded scenario (`.pr-review/eval/DEMO-103`: 9 defects, 2 decoys, 6
+acceptance criteria), runs the gate in each mode in a worktree that hides the answer key, and
+scores each review with `eval_review.py` (precision, recall, decoy hits, AC judgments, cost).
+CI: workflow `review-eval.yml` (manual, or label `review-eval` on a PR; needs `ANTHROPIC_API_KEY`).
+
 ## Steps
 
 1. Run the deterministic part. In this interactive mode there is no API key, so the LLM step

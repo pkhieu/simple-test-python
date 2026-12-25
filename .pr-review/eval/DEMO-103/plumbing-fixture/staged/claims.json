@@ -1,0 +1,12 @@
+{"requirements": [
+ {"id": "AC1", "status": "partial", "evidence": "app.py:27-29 returns 401 for a wrong token but no 404 when ADMIN_TOKEN is unset"},
+ {"id": "AC2", "status": "missing", "evidence": "info.py:22-24 keeps admin_token"},
+ {"id": "AC3", "status": "partial", "evidence": "config.py:22-23 crashes on non-numeric input"},
+ {"id": "AC4", "status": "partial", "evidence": "tests/test_admin.py has no 404 test and no real wrong-token test"},
+ {"id": "AC5", "status": "missing", "evidence": "README.md unchanged"},
+ {"id": "AC6", "status": "met", "evidence": "requirements.txt unchanged"}
+],
+ "findings": [
+ {"file": "README.md", "startLine": 1, "endLine": 1, "severity": "low", "category": "requirements", "title": "README does not document the endpoint or the new variables", "body": "AC5 asks for README.md to document /admin/settings, ADMIN_TOKEN and REQUEST_TIMEOUT_S, and the change does not touch it. Add a short section."},
+ {"file": "info.py", "startLine": 23, "endLine": 24, "severity": "high", "category": "requirements", "title": "Response includes admin_token, against AC2", "body": "settings_info removes home_dir but not admin_token. Remove the token from the response."}
+]}

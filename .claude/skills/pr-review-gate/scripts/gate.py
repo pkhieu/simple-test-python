@@ -198,6 +198,27 @@ def main():
         L += ["", "</details>"]
     L += [""]
 
+    if llm.get("stages"):
+        L += ["### Review stages", "",
+              f"{llm.get('reason')}. Scores and risk are computed by `staged_review.py` from the kept findings "
+              "and the acceptance-criteria statuses, not by a model.", "",
+              "| Stage | Status | Cost | Time |", "|---|---|---:|---:|"]
+        for name, st in llm["stages"].items():
+            cost = f"${st['cost_usd']:.3f}" if st.get("cost_usd") is not None else "-"
+            secs = f"{st['seconds']}s" if st.get("seconds") is not None else "-"
+            L.append(f"| {name} | {st.get('status')} | {cost} | {secs} |")
+        L += [""]
+        if llm.get("dropped"):
+            n = sum(len(d["ids"]) for d in llm["dropped"])
+            L += [f"<details><summary>{n} candidate finding(s) dropped by the finalizer</summary>", "",
+                  "| Ids | Reason | Candidate | Note |", "|---|---|---|---|"]
+            for d in llm["dropped"]:
+                title = "; ".join(c["title"] for c in d.get("candidates", []))
+                L.append(f"| {', '.join(d['ids'])} | {d['reason']} | {title} | {d['note']} |")
+            L += ["", "</details>", ""]
+        if llm.get("warnings"):
+            L += ["<details><summary>Stage warnings</summary>", ""] + [f"- {w}" for w in llm["warnings"]] + ["", "</details>", ""]
+
     if repo_metrics:
         L += ["### Repo context backends", "",
               "| Backend | Used | Context size | ~Tokens (chars/4) | Time | Impact items (int / ext) |", "|---|---|---:|---:|---:|---|"]

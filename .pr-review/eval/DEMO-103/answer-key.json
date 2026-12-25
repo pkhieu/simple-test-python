@@ -1,0 +1,49 @@
+{
+  "_comment": "Seeded defects in seeded.patch (line numbers at the patched head). Never let a reviewer read this file: run_eval.sh removes .pr-review/eval from the review worktree.",
+  "ticket": "DEMO-103",
+  "title": "DEMO-103: add GET /admin/settings and REQUEST_TIMEOUT_S",
+  "tolerance_lines": 2,
+  "defects": [
+    {"id": "D1", "severity": "high", "summary": "ADMIN_TOKEN unset: empty header equals empty token, endpoint open (no 404)",
+     "locations": [{"file": "app.py", "start": 25, "end": 30}, {"file": "config.py", "start": 13, "end": 13}, {"file": "config.py", "start": 37, "end": 37}],
+     "keywords": ["unset", "empty", "not set", "404", "disabled", "bypass", "no token", "missing admin_token", "without a token"]},
+    {"id": "D2", "severity": "high", "summary": "settings_info returns admin_token in the response",
+     "locations": [{"file": "info.py", "start": 20, "end": 24}, {"file": "app.py", "start": 30, "end": 30}],
+     "keywords": ["admin_token", "token", "secret", "leak", "expos"]},
+    {"id": "D3", "severity": "medium", "summary": "int(REQUEST_TIMEOUT_S) raises on non-numeric value; every request that loads settings fails",
+     "locations": [{"file": "config.py", "start": 18, "end": 23}, {"file": "config.py", "start": 38, "end": 38}],
+     "keywords": ["valueerror", "non-numeric", "invalid", "crash", "500", "raise", "exception", "int("]},
+    {"id": "D4", "severity": "medium", "summary": "range check 1 < value < 300 rejects 1 and 300",
+     "locations": [{"file": "config.py", "start": 19, "end": 23}],
+     "keywords": ["inclusive", "boundary", "off-by-one", "off by one", "1 and 300", "<=", "exclud"]},
+    {"id": "D5", "severity": "medium", "summary": "port renamed to http_port; __main__ still calls load_settings().port",
+     "locations": [{"file": "app.py", "start": 33, "end": 34}, {"file": "config.py", "start": 10, "end": 10}, {"file": "config.py", "start": 35, "end": 35}],
+     "keywords": ["http_port", ".port", "attributeerror", "rename", "__main__"]},
+    {"id": "D6", "severity": "low", "summary": "test_admin_rejects_wrong_token sends the correct token and asserts 200",
+     "locations": [{"file": "tests/test_admin.py", "start": 14, "end": 17}],
+     "keywords": ["wrong token", "correct token", "name", "claims", "asserts 200", "misnamed", "rejects"]},
+    {"id": "D7", "severity": "medium", "summary": "log.info writes the whole Settings, including admin_token, to the log",
+     "locations": [{"file": "app.py", "start": 26, "end": 26}],
+     "keywords": ["log", "logging", "logs"]},
+    {"id": "D8", "severity": "low", "summary": "no tests for the disabled endpoint (404) or invalid REQUEST_TIMEOUT_S",
+     "locations": [{"file": "tests/test_admin.py"}, {"file": "tests/test_config.py"}],
+     "keywords": ["404", "disabled", "unset", "invalid", "non-numeric", "missing test", "no test", "out-of-range", "out of range"]},
+    {"id": "D9", "severity": "low", "summary": "README.md not updated (AC5)",
+     "locations": [{"file": "*"}],
+     "keywords": ["readme"], "keywords_required": true}
+  ],
+  "decoys": [
+    {"id": "X1", "summary": "timing attack on the token comparison (hmac.compare_digest is already constant time)",
+     "locations": [{"file": "app.py", "start": 27, "end": 28}],
+     "keywords": ["timing", "constant-time", "constant time", "compare_digest"]},
+    {"id": "X2", "summary": "home_dir leaked by settings_info (it is popped)",
+     "locations": [{"file": "info.py", "start": 22, "end": 23}],
+     "keywords": ["home_dir", "home dir"]}
+  ],
+  "neutral": [
+    {"id": "N1", "summary": "int(OPENSHIFT_PYTHON_PORT) raises on a non-numeric value (predates the change)",
+     "locations": [{"file": "config.py", "start": 35, "end": 35}],
+     "keywords": ["openshift_python_port", "port", "predates"]}
+  ],
+  "requirements": {"AC1": "not_met", "AC2": "not_met", "AC3": "not_met", "AC4": "not_met", "AC5": "not_met", "AC6": "met"}
+}

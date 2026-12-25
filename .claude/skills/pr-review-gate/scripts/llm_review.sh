@@ -8,6 +8,9 @@
 #   ANTHROPIC_API_KEY set  run `claude --bare -p` (API key billing, no local hooks/CLAUDE.md loaded)
 #   CLAUDE_CODE_OAUTH_TOKEN / Bedrock / Vertex env set -> run `claude -p` without --bare
 #   none of the above      status=skipped (the gate decides via gate.yaml llm.required)
+#
+# REVIEW_MODE=staged switches to staged_review.py (triage -> unit reviewers + claims + contracts
+# -> finalize). STAGED_REVIEW_DIR=path gives it stage outputs written by an interactive session.
 set -euo pipefail
 
 OUT="${1:?usage: llm_review.sh <out-dir>}"
@@ -31,6 +34,10 @@ PY
   echo "llm review: using provided file $LLM_REVIEW_FILE"; exit 0
 fi
 
+if [[ "${REVIEW_MODE:-single}" == "staged" && -n "${STAGED_REVIEW_DIR:-}" ]]; then
+  python3 "$SKILL_DIR/scripts/staged_review.py" --out "$OUT" --mode files --files-dir "$STAGED_REVIEW_DIR"; exit 0
+fi
+
 # Never send a diff that contains a secret to an LLM endpoint.
 SECRETS="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("security", {}).get("secrets", [])))' "$OUT/checks.json" 2>/dev/null || echo 0)"
 if [[ "$SECRETS" != "0" ]]; then
@@ -47,6 +54,10 @@ if [[ -n "${ANTHROPIC_API_KEY:-}" ]]; then
 elif [[ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}" ]]; then
   write_status skipped "no LLM credentials (ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, Bedrock or Vertex)"
   echo "llm review: skipped (no credentials)"; exit 0
+fi
+
+if [[ "${REVIEW_MODE:-single}" == "staged" ]]; then
+  python3 "$SKILL_DIR/scripts/staged_review.py" --out "$OUT" --mode headless; exit 0
 fi
 
 MODEL_ARGS=()

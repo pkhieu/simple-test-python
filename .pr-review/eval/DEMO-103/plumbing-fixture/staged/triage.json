@@ -1,0 +1,6 @@
+{"change_summary": "Adds GET /admin/settings guarded by X-Admin-Token and a REQUEST_TIMEOUT_S setting; renames Settings.port to http_port.",
+ "change_description": ["app.py: new /admin/settings route with token check", "info.py: settings_info() builds the operator view", "config.py: admin_token, request_timeout_s, port renamed to http_port", "tests: admin endpoint tests and timeout test"],
+ "units": [
+  {"name": "admin endpoint", "files": ["app.py", "info.py", "tests/test_admin.py"], "focus": "Token check and response content; read config.py for defaults."},
+  {"name": "configuration", "files": ["config.py"], "focus": "Parsing and range of REQUEST_TIMEOUT_S; callers of renamed fields."}
+ ]}

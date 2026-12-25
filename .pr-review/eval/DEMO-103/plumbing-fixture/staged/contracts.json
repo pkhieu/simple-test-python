@@ -1,0 +1,4 @@
+{"findings": [
+ {"file": "app.py", "startLine": 34, "endLine": 34, "severity": "medium", "category": "correctness", "title": "__main__ still reads load_settings().port after the rename to http_port", "body": "Settings.port was renamed to http_port, but the entry point still reads .port, so python app.py fails with AttributeError. Use http_port."}
+],
+ "impact": {"external": ["New route GET /admin/settings", "New environment variables ADMIN_TOKEN and REQUEST_TIMEOUT_S"], "internal": ["Settings.port renamed to http_port: app.py __main__, info.app_info"]}}

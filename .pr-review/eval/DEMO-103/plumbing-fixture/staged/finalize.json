@@ -1,0 +1,10 @@
+{"kept": [
+ {"file": "app.py", "startLine": 27, "endLine": 29, "severity": "high", "category": "security", "title": "Endpoint is open when ADMIN_TOKEN is unset", "body": "With ADMIN_TOKEN unset both sides are empty strings, so a request without the header passes compare_digest and receives the settings. Return 404 when the token is empty, as AC1 requires.", "merged_ids": ["U1-1"]},
+ {"file": "info.py", "startLine": 22, "endLine": 24, "severity": "high", "category": "security", "title": "settings_info returns admin_token", "body": "asdict keeps admin_token, so authorised callers receive the secret; this also breaks AC2. Build the response from an allow-list of non-secret fields.", "merged_ids": ["U1-2", "C-2"]},
+ {"file": "tests/test_admin.py", "startLine": 14, "endLine": 17, "severity": "low", "category": "tests", "title": "test_admin_rejects_wrong_token sends the correct token", "body": "The test sends the configured token and asserts 200, so the wrong-token path is untested. Send another token and assert 401.", "merged_ids": ["U1-4"]},
+ {"file": "config.py", "startLine": 22, "endLine": 22, "severity": "medium", "category": "correctness", "title": "Non-numeric REQUEST_TIMEOUT_S raises ValueError", "body": "int(raw) raises for non-numeric input and settings load on every request, so every endpoint returns 500. Catch ValueError and use 30.", "merged_ids": ["U2-1"]},
+ {"file": "app.py", "startLine": 34, "endLine": 34, "severity": "medium", "category": "correctness", "title": "__main__ still reads load_settings().port after the rename", "body": "python app.py fails with AttributeError because Settings has http_port, not port. Use http_port.", "merged_ids": ["K-1"]}
+],
+ "dropped": [
+ {"ids": ["U1-3"], "reason": "disproved_guarded", "note": "hmac.compare_digest is already a constant-time comparison."}
+]}
