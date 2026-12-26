@@ -41,6 +41,54 @@ time and impact counts in `repo-context.json` (also a table in the comment):
 `REPO_MAP_BACKEND` picks which one the LLM reads and the comment uses; `REPO_MAP_BACKENDS`
 limits which ones run. `REPO_TOOLS_BIN` can point at a local `node_modules/.bin`.
 
+## Review modes
+
+`REVIEW_MODE=single` (default): one `claude -p` call returns the whole review.
+
+`REVIEW_MODE=staged`: `staged_review.py` runs fresh sessions in sequence, with the reviewers in
+parallel (pattern from the zeroshot `code-review` graph):
+
+```
+triage (units, at most 6) -> per-unit reviewer + claims (acceptance criteria) + contracts (callers, renames, entry points)
+        -> finalize: merge duplicates, try to disprove each finding, drop only for a listed reason
+        -> assemble: scores and risk computed in Python from kept findings and AC statuses
+```
+
+The script, not a model, enforces the rules: every in-scope changed file sits in exactly one
+unit (leftovers go to unit `rest`), a stage that fails or returns invalid JSON stops the review
+(status `error`), a candidate the finalizer forgets is kept, and the finalizer cannot add new
+findings. Prompts and schemas are in `references/staged/`. Interactive (skill) mode: write the
+stage files yourself (`triage.json`, `unit-N.json`, `claims.json`, `contracts.json`,
+`finalize.json`, one fresh read per stage) and set `STAGED_REVIEW_DIR`.
+
+## Output guard (before anything is published)
+
+The reviewer reads untrusted PR content, so its output is treated as untrusted too.
+
+- Source side: `claude_sandbox.sh` runs every `claude -p` call with only the variables it needs
+  (no `JIRA_TOKEN`, `GH_TOKEN`, ...) and denies Read, Grep and Glob on `/proc`, `/etc`, `~/.ssh`,
+  `.env` files and similar paths.
+- Output side: step 9 of `run_all.sh` runs `output_guard.py` over `.pr-review/out` (comment and
+  every artifact) after the gate:
+
+| Layer | Detects | On a hit | False positives |
+|---|---|---|---|
+| exact | values of secret env vars (raw, base64, URL-encoded) | redact, gate FAIL, banner in comment | none possible |
+| pattern | fixed-prefix tokens (`sk-ant-`, `ghp_`, `AKIA`, private keys, JWT) | redact | rare; allowlist by sha256 |
+| scanner | `gitleaks dir`, and kingfisher when installed | redact the matched text | possible; costs a redacted word |
+| unlocatable scanner hit | finding whose text is not in the file | comment replaced by a notice, artifact quarantined | verdict unchanged |
+| guard error | crash or missing result | `post_comment.sh` posts a fixed notice | verdict unchanged |
+
+`post_comment.sh` posts a comment only when its sha256 matches `output-guard.json`. Known false
+positives go in `.pr-review/output-guard-allow.yaml` as hashes, in their own PR.
+
+## Measuring review quality
+
+`run_eval.sh` applies a seeded scenario (`.pr-review/eval/DEMO-103`: 9 defects, 2 decoys, 6
+acceptance criteria), runs the gate in each mode in a worktree that hides the answer key, and
+scores each review with `eval_review.py` (precision, recall, decoy hits, AC judgments, cost).
+CI: workflow `review-eval.yml` (manual, or label `review-eval` on a PR; needs `ANTHROPIC_API_KEY`).
+
 ## Steps
 
 1. Run the deterministic part. In this interactive mode there is no API key, so the LLM step

@@ -1,0 +1,10 @@
+{
+  "_comment": "Demo fixture standing in for GET /rest/api/2/issue/DEMO-104. Used only when JIRA_BASE_URL is unset.",
+  "key": "DEMO-104",
+  "fields": {
+    "summary": "Staged LLM review with a disprove step, and a seeded eval to compare review modes",
+    "issuetype": {"name": "Task"},
+    "priority": {"name": "Medium"},
+    "description": "Try the review pattern from the zeroshot code-review graph in the PR review gate and measure it.\n\nAcceptance Criteria:\n- AC1: REVIEW_MODE=staged runs triage, one reviewer per review unit, a claims reviewer and a contracts reviewer, then a finalizer that merges duplicates and drops a finding only for a listed reason.\n- AC2: Code, not a model, enforces unit coverage, fails closed when a stage fails, keeps findings the finalizer did not account for, and computes requirements_score, quality_score and risk.\n- AC3: The single-call review stays the default and keeps working.\n- AC4: A seeded scenario with an answer key and a scorer reports precision, recall, decoy hits and AC judgments per mode, and the reviewer cannot read the answer key.\n- AC5: Tooling tests run in CI without an LLM; the eval runs only by hand or by label."
+  }
+}

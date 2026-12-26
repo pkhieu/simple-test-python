@@ -1,0 +1,19 @@
+{"change_summary": "Adds GET /admin/settings and REQUEST_TIMEOUT_S; renames Settings.port to http_port.",
+ "change_description": ["app.py: /admin/settings route", "info.py: settings_info", "config.py: new settings", "tests: admin tests"],
+ "requirements": [
+  {"id": "AC1", "status": "partial", "evidence": "app.py:27-29"},
+  {"id": "AC2", "status": "missing", "evidence": "info.py:22-24"},
+  {"id": "AC3", "status": "met", "evidence": "config.py:18-23"},
+  {"id": "AC4", "status": "partial", "evidence": "tests/test_admin.py"},
+  {"id": "AC5", "status": "missing", "evidence": "README.md unchanged"},
+  {"id": "AC6", "status": "met", "evidence": "requirements.txt unchanged"}
+ ],
+ "requirements_score": 41, "quality_score": 40,
+ "findings": [
+  {"severity": "high", "category": "security", "file": "info.py", "line": 22, "title": "settings_info returns admin_token", "recommendation": "Remove admin_token from the response."},
+  {"severity": "medium", "category": "security", "file": "app.py", "line": 28, "title": "Token comparison is open to a timing attack", "recommendation": "Use a constant-time comparison."},
+  {"severity": "low", "category": "tests", "file": "tests/test_admin.py", "line": 14, "title": "test_admin_rejects_wrong_token sends the correct token", "recommendation": "Send another token and assert 401."},
+  {"severity": "low", "category": "maintainability", "file": "info.py", "line": 23, "title": "home_dir is exposed by settings_info", "recommendation": "Remove home_dir."}
+ ],
+ "impact": {"internal": ["info.app_info"], "external": ["GET /admin/settings"]},
+ "risk": "high"}

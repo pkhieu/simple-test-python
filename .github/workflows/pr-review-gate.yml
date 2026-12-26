@@ -22,6 +22,7 @@ jobs:
       REPOMIX_VERSION: "1.19.0"
       REPO_MAP_BACKEND: codegraph      # ast | repomix | codegraph: what the LLM reads and the impact list uses
       CODEGRAPH_TELEMETRY: "0"         # CodeGraph sends anonymous usage data unless this is 0
+      REVIEW_MODE: single              # single | staged (triage -> unit reviewers + claims + contracts -> finalize)
       HAS_LLM: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +55,8 @@ jobs:
         id: gate
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          CLAUDE_MAX_BUDGET_USD: "1.00"
+          CLAUDE_MAX_BUDGET_USD: "1.00"     # single mode
+          CLAUDE_STAGE_BUDGET_USD: "0.50"   # staged mode, per call
           JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
           JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
